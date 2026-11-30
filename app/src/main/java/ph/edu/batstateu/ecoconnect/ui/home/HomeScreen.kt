@@ -23,7 +23,9 @@ import androidx.compose.material.icons.automirrored.outlined.ListAlt
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.TaskAlt
 import androidx.compose.material.icons.outlined.CenterFocusWeak
-import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.foundation.Image
+import androidx.compose.ui.res.painterResource
+import ph.edu.batstateu.ecoconnect.R
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -42,6 +44,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import ph.edu.batstateu.ecoconnect.navigation.EcoDestinations
 import ph.edu.batstateu.ecoconnect.ui.components.EcoBottomBar
+import ph.edu.batstateu.ecoconnect.ui.components.EcoPullToRefresh
 import ph.edu.batstateu.ecoconnect.ui.preview.FakeData
 import ph.edu.batstateu.ecoconnect.ui.theme.EcoConnectTheme
 import ph.edu.batstateu.ecoconnect.ui.theme.EcoGreen100
@@ -75,11 +78,20 @@ fun HomeScreen(
     onTileClick: (HomeTile) -> Unit,
     modifier: Modifier = Modifier,
     userName: String? = null,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
 ) {
-    Column(
+    EcoPullToRefresh(
+        isRefreshing = isRefreshing,
+        onRefresh = onRefresh,
+        belowStatusBar = true,
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.colorScheme.background),
+    ) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
             .verticalScroll(rememberScrollState()),
     ) {
         Box {
@@ -101,6 +113,7 @@ fun HomeScreen(
         TileGrid(onTileClick = onTileClick, modifier = Modifier.padding(horizontal = 20.dp))
         Spacer(Modifier.height(24.dp))
     }
+    }
 }
 
 @Composable
@@ -120,7 +133,7 @@ private fun HomeHeader(userName: String?) {
                     .background(EcoGreen700, MaterialTheme.shapes.small),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.Eco, contentDescription = null, tint = Color.White)
+                Image(painterResource(R.drawable.ic_ecoconnect_logo), contentDescription = "EcoConnect logo", modifier = Modifier.fillMaxSize(0.8f))
             }
             Column(Modifier.padding(start = 12.dp)) {
                 Text("EcoConnect", style = MaterialTheme.typography.titleLarge, color = Color.White)

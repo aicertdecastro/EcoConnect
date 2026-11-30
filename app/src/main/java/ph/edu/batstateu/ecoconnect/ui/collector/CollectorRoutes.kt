@@ -16,10 +16,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.flow.map
 import ph.edu.batstateu.ecoconnect.data.auth.AuthState
 import ph.edu.batstateu.ecoconnect.data.guide.PickupSchedule
 import ph.edu.batstateu.ecoconnect.data.local.CollectionRequestEntity
 import ph.edu.batstateu.ecoconnect.ui.confirm.rememberConfirmPickup
+import ph.edu.batstateu.ecoconnect.ui.requests.awaitingPartner
 import ph.edu.batstateu.ecoconnect.ui.viewmodel.CollectorViewModel
 
 @Composable
@@ -64,12 +66,17 @@ fun CollectorRequestDetailsRoute(
     val isOnline by viewModel.isOnline.collectAsStateWithLifecycle()
     val responding by viewModel.responding.collectAsStateWithLifecycle()
     val guide by viewModel.guide.collectAsStateWithLifecycle()
+    val refreshing by remember { viewModel.homeState.map { it.isRefreshing } }.collectAsStateWithLifecycle(initialValue = false)
     val receiptFlow = remember(requestId) { viewModel.receipt(requestId) }
     val receipt by receiptFlow.collectAsStateWithLifecycle(initialValue = null)
     val snackbar = remember { SnackbarHostState() }
     LaunchedEffect(Unit) { viewModel.messages.collect { snackbar.showSnackbar(it) } }
     // Online when there is internet; Bluetooth screen otherwise.
-    val confirmPickup = rememberConfirmPickup(requestId, onOpenBluetooth = { onConfirmPickup(requestId) })
+    val confirmPickup = rememberConfirmPickup(
+        requestId = requestId,
+        waiting = receipt?.awaitingPartner == true,
+        onOpenBluetooth = { onConfirmPickup(requestId) },
+    )
 
     // Once shown, a request that disappears (another collector took it) closes the screen.
     var wasLoaded by rememberSaveable { mutableStateOf(false) }
@@ -87,11 +94,14 @@ fun CollectorRequestDetailsRoute(
         responding = responding,
         isDateAllowed = { millis -> guide?.let { PickupSchedule.isProposalDateAllowed(millis, current.wasteItems, it) } ?: false },
         onRespond = { action -> viewModel.respond(current, action) },
-        onConfirmPickup = confirmPickup,
+        onConfirmPickup = confirmPickup.confirm,
         onConfirmAgainWithBluetooth = { onConfirmPickup(current.id) },
+        onCheckAgain = confirmPickup.checkAgain,
         onBack = onBack,
         snackbarHostState = snackbar,
         receipt = receipt,
+        isRefreshing = refreshing,
+        onRefresh = { viewModel.refresh() },
         modifier = modifier,
     )
 }

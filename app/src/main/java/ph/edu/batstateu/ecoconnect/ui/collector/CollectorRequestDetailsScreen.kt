@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import ph.edu.batstateu.ecoconnect.ui.components.EcoPullToRefresh
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -96,8 +97,12 @@ fun CollectorRequestDetailsScreen(
     modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     receipt: CollectionReceiptEntity? = null,
-    /** Bluetooth only: repeats a Bluetooth confirmation to update the other phone. */
+    /** Opens Bluetooth: repeats a Bluetooth confirmation, or replaces a waiting online one. */
     onConfirmAgainWithBluetooth: () -> Unit = {},
+    /** Online confirmation waiting for the other side: check now. */
+    onCheckAgain: () -> Unit = {},
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
 ) {
     var dialog by rememberSaveable { mutableStateOf(ActionDialog.None) }
     var proposedDate by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -152,10 +157,16 @@ fun CollectorRequestDetailsScreen(
             }
         },
     ) { padding ->
+        EcoPullToRefresh(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -164,7 +175,9 @@ fun CollectorRequestDetailsScreen(
                 Text(request.requesterName ?: "Resident", style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
                 SyncStatusChip(request.syncStatus)
             }
-            receipt?.let { ReceiptSection(it) }
+            receipt?.let {
+                ReceiptSection(it, otherSide = "the resident", onCheckAgain = onCheckAgain, onUseBluetooth = onConfirmAgainWithBluetooth)
+            }
 
             Section("Pickup") {
                 Field("Date", formatPickupDate(request.pickupDate))
@@ -191,6 +204,7 @@ fun CollectorRequestDetailsScreen(
                 Field("Request ID", request.id)
             }
             Spacer(Modifier.height(8.dp))
+        }
         }
     }
 

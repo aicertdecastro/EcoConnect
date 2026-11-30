@@ -5,7 +5,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
-/** Proof that a request was collected. At most one receipt per request. */
+/** This phone's confirmation that a request was collected. At most one receipt per request. */
 @Entity(
     tableName = "collection_receipts",
     foreignKeys = [
@@ -31,4 +31,10 @@ data class CollectionReceiptEntity(
      * Null for receipts created another way.
      */
     val durationMs: Long? = null,
+    /**
+     * When the other side (resident or collector) was seen to have confirmed too. Null = this
+     * phone confirmed online and is still waiting for the other side; the pickup is recorded
+     * (COLLECTED) only once both confirmed. Bluetooth receipts are complete at once.
+     */
+    val partnerConfirmedAt: Long? = null,
 )

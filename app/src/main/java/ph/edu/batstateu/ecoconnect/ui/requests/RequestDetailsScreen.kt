@@ -33,6 +33,10 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import ph.edu.batstateu.ecoconnect.ui.components.EcoPullToRefresh
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
@@ -52,12 +56,18 @@ fun RequestDetailsScreen(
     modifier: Modifier = Modifier,
     receipt: CollectionReceiptEntity? = null,
     onConfirmPickup: () -> Unit = {},
-    /** Bluetooth only: repeats a Bluetooth confirmation to update the other phone. */
+    /** Opens Bluetooth: repeats a Bluetooth confirmation, or replaces a waiting online one. */
     onConfirmAgainWithBluetooth: () -> Unit = {},
+    /** Online confirmation waiting for the other side: check now. */
+    onCheckAgain: () -> Unit = {},
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         bottomBar = {
             if (canConfirmPickup(request, receipt) && receipt?.confirmedOnline != true) {
                 Column(
@@ -94,17 +104,25 @@ fun RequestDetailsScreen(
             )
         },
     ) { padding ->
+        EcoPullToRefresh(
+            isRefreshing = isRefreshing,
+            onRefresh = onRefresh,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+        ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 20.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             SyncStatusChip(request.syncStatus, modifier = Modifier.padding(top = 8.dp))
 
-            receipt?.let { ReceiptSection(it) }
+            receipt?.let {
+                ReceiptSection(it, otherSide = "the collector", onCheckAgain = onCheckAgain, onUseBluetooth = onConfirmAgainWithBluetooth)
+            }
 
             Section("Pickup") {
                 Field("Date", formatPickupDate(request.pickupDate))
@@ -128,6 +146,7 @@ fun RequestDetailsScreen(
                 Field("Request ID", request.id)
             }
             Spacer(Modifier.height(16.dp))
+        }
         }
     }
 }

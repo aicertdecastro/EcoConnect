@@ -26,6 +26,13 @@ interface CollectionReceiptDao {
     @Query("SELECT * FROM collection_receipts WHERE requestId = :requestId")
     suspend fun getForRequest(requestId: String): CollectionReceiptEntity?
 
+    /** Receipts confirmed online on this phone whose other side hasn't confirmed yet. */
+    @Query("SELECT * FROM collection_receipts WHERE partnerConfirmedAt IS NULL ORDER BY confirmedAt")
+    suspend fun getAwaitingPartner(): List<CollectionReceiptEntity>
+
+    @Query("UPDATE collection_receipts SET partnerConfirmedAt = :at WHERE receiptId = :receiptId")
+    suspend fun markPartnerConfirmed(receiptId: String, at: Long)
+
     @Query("SELECT * FROM collection_receipts WHERE requestId = :requestId")
     fun observeForRequest(requestId: String): Flow<CollectionReceiptEntity?>
 }

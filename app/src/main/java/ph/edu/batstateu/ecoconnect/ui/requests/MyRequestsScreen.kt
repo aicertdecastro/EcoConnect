@@ -2,6 +2,8 @@ package ph.edu.batstateu.ecoconnect.ui.requests
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,6 +13,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import ph.edu.batstateu.ecoconnect.ui.components.EcoPullToRefresh
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.CloudDone
@@ -45,17 +53,22 @@ import ph.edu.batstateu.ecoconnect.ui.theme.StatusPendingContainer
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MyRequestsScreen(
-    requests: List<CollectionRequestEntity>,
+    /** Null while loading from the phone's database: nothing is drawn (no empty-state flash). */
+    requests: List<CollectionRequestEntity>?,
     pendingCount: Int,
     isSyncing: Boolean,
     lastSyncedAt: Long?,
     onRetryNow: () -> Unit,
     onRequestClick: (requestId: String) -> Unit,
     modifier: Modifier = Modifier,
+    isRefreshing: Boolean = false,
+    onRefresh: () -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
     Scaffold(
         modifier = modifier,
         containerColor = MaterialTheme.colorScheme.background,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("My Requests") },
@@ -75,14 +88,25 @@ fun MyRequestsScreen(
             if (pendingCount > 0) {
                 PendingBanner(pendingCount = pendingCount, isSyncing = isSyncing, onRetryNow = onRetryNow)
             }
-            if (requests.isEmpty()) {
-                EmptyState()
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    items(requests, key = { it.id }) { RequestCard(it, onClick = { onRequestClick(it.id) }) }
+            EcoPullToRefresh(
+                isRefreshing = isRefreshing,
+                onRefresh = onRefresh,
+                modifier = Modifier.fillMaxSize(),
+            ) {
+                if (requests == null) {
+                    Unit
+                } else if (requests.isEmpty()) {
+                    EmptyState()
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        items(requests, key = { it.id }) {
+                            RequestCard(it, onClick = { onRequestClick(it.id) }, modifier = Modifier.animateItem())
+                        }
+                    }
                 }
             }
         }
@@ -153,10 +177,10 @@ private fun PendingBanner(pendingCount: Int, isSyncing: Boolean, onRetryNow: () 
 }
 
 @Composable
-private fun RequestCard(request: CollectionRequestEntity, onClick: () -> Unit) {
+private fun RequestCard(request: CollectionRequestEntity, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Card(
         onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
@@ -192,9 +216,14 @@ private fun RequestCard(request: CollectionRequestEntity, onClick: () -> Unit) {
 
 @Composable
 private fun EmptyState() {
+    // Scrollable so it can be pulled down to refresh even with no requests; still centered.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+    val visibleHeight = maxHeight
     Box(
         Modifier
-            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .fillMaxWidth()
+            .height(visibleHeight)
             .padding(32.dp),
         contentAlignment = Alignment.Center,
     ) {
@@ -213,6 +242,7 @@ private fun EmptyState() {
                 textAlign = TextAlign.Center,
             )
         }
+    }
     }
 }
 

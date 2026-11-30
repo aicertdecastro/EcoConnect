@@ -84,6 +84,8 @@ class CollectorViewModel(
     syncStatusStore: SyncStatusStore,
     /** This phone's Bluetooth receipt for a request. */
     private val receipts: (requestId: String) -> Flow<CollectionReceiptEntity?> = { flowOf(null) },
+    /** Finishes online confirmations the resident has completed since. */
+    private val checkWaiting: suspend (collectorId: String) -> Unit = {},
 ) : ViewModel() {
 
     /** Only a signed-in COLLECTOR gets data; anyone else sees empty lists and can't act. */
@@ -144,6 +146,7 @@ class CollectorViewModel(
         isRefreshing.value = true
         viewModelScope.launch {
             try {
+                runCatching { checkWaiting(id) }
                 repository.refresh(id).onFailure {
                     if (showErrors) _messages.trySend("Couldn't refresh: ${AuthRepository.friendlyMessage(it)}")
                 }
@@ -191,6 +194,7 @@ class CollectorViewModel(
                 CollectorViewModel(
                     app.collectorRepository, app.authRepository, app.wasteGuideRepository, app.syncStatusStore,
                     receipts = app.confirmationRepository::observeReceipt,
+                    checkWaiting = { app.confirmationRepository.checkAllWaiting(it) },
                 )
             }
         }

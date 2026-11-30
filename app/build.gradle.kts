@@ -43,9 +43,15 @@ android {
 
     buildTypes {
         release {
+            // Release build for real phones: not debuggable, so Compose runs much smoother than
+            // debug. Signed with the local debug key so it can be sideloaded and updates a debug
+            // install in place.
+            signingConfig = signingConfigs.getByName("debug")
             optimization {
-                enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
+                // Off: the partial scope (androidx/kotlin/kotlinx only) crashed at launch with
+                // IllegalAccessError (kotlin.text class made inaccessible). Re-enable only with
+                // full-app R8 and keep rules for Supabase/kotlinx.serialization, tested on a device.
+                enable = false
             }
         }
     }

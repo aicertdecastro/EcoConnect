@@ -3,6 +3,7 @@ package ph.edu.batstateu.ecoconnect.ui.requests
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,6 +27,12 @@ fun MyRequestsRoute(
     val pendingCount by viewModel.pendingCount.collectAsStateWithLifecycle()
     val isSyncing by viewModel.isSyncing.collectAsStateWithLifecycle()
     val lastSyncedAt by viewModel.lastSyncedAt.collectAsStateWithLifecycle()
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+
+    // Quietly fetch the latest statuses when the list opens; pull down to do it again.
+    LaunchedEffect(Unit) { viewModel.refresh(showErrors = false) }
+    LaunchedEffect(Unit) { viewModel.messages.collect { snackbar.showSnackbar(it) } }
 
     MyRequestsScreen(
         requests = requests,
@@ -34,6 +41,9 @@ fun MyRequestsRoute(
         lastSyncedAt = lastSyncedAt,
         onRetryNow = viewModel::retryNow,
         onRequestClick = onRequestClick,
+        isRefreshing = isRefreshing,
+        onRefresh = { viewModel.refresh() },
+        snackbarHostState = snackbar,
         modifier = modifier,
     )
 }
@@ -53,8 +63,15 @@ fun RequestDetailsRoute(
     }
     val receiptFlow = remember(requestId) { viewModel.receipt(requestId) }
     val receipt by receiptFlow.collectAsStateWithLifecycle(initialValue = null)
+    val isRefreshing by viewModel.isRefreshing.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    LaunchedEffect(Unit) { viewModel.messages.collect { snackbar.showSnackbar(it) } }
     // Online when there is internet; Bluetooth screen otherwise.
-    val confirmPickup = rememberConfirmPickup(requestId, onOpenBluetooth = { onConfirmPickup(requestId) })
+    val confirmPickup = rememberConfirmPickup(
+        requestId = requestId,
+        waiting = receipt?.awaitingPartner == true,
+        onOpenBluetooth = { onConfirmPickup(requestId) },
+    )
 
     when (val s = state) {
         LoadState.Loading -> Box(modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
@@ -62,9 +79,13 @@ fun RequestDetailsRoute(
         is LoadState.Loaded -> RequestDetailsScreen(
             request = s.request,
             receipt = receipt,
-            onConfirmPickup = confirmPickup,
+            onConfirmPickup = confirmPickup.confirm,
             onConfirmAgainWithBluetooth = { onConfirmPickup(requestId) },
+            onCheckAgain = confirmPickup.checkAgain,
             onBack = onBack,
+            isRefreshing = isRefreshing,
+            onRefresh = { viewModel.refresh() },
+            snackbarHostState = snackbar,
             modifier = modifier,
         )
     }

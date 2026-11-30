@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -49,7 +50,17 @@ private const val SIGN_UP = "sign_up"
 @Composable
 private fun AuthNavHost(viewModel: AuthViewModel) {
     val navController = rememberNavController()
-    NavHost(navController = navController, startDestination = LOGIN) {
+    val transitions = remember { NavTransitions() }
+    NavHost(
+        navController = navController,
+        startDestination = LOGIN,
+        enterTransition = transitions.enter,
+        exitTransition = transitions.exit,
+        popEnterTransition = transitions.popEnter,
+        popExitTransition = transitions.popExit,
+        predictivePopEnterTransition = transitions.predictivePopEnter,
+        predictivePopExitTransition = transitions.predictivePopExit,
+    ) {
         composable(LOGIN) {
             LoginRoute(
                 viewModel = viewModel,

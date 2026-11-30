@@ -21,6 +21,8 @@ import androidx.room.withTransaction
 import ph.edu.batstateu.ecoconnect.bluetooth.BluetoothController
 import ph.edu.batstateu.ecoconnect.data.auth.AuthRepository
 import ph.edu.batstateu.ecoconnect.data.repository.ConfirmationRepository
+import ph.edu.batstateu.ecoconnect.data.repository.ReceiptRemote
+import ph.edu.batstateu.ecoconnect.data.remote.CollectionReceiptDto
 import ph.edu.batstateu.ecoconnect.data.auth.AuthState
 import ph.edu.batstateu.ecoconnect.data.auth.UserRole
 import ph.edu.batstateu.ecoconnect.data.guide.WasteGuideRepository
@@ -105,18 +107,20 @@ class EcoConnectApp : Application(), SyncBackendProvider {
         )
     }
 
-    // Pickup confirmation: online when there's internet, otherwise Bluetooth (receipt + COLLECTED
-    // in one Room transaction, uploaded later).
+    // Pickup confirmation: online when there's internet (recorded once BOTH sides confirmed),
+    // otherwise Bluetooth (receipt + COLLECTED in one Room transaction, uploaded later).
     val confirmationRepository: ConfirmationRepository by lazy {
+        val remote = remoteRequestDataSource
         ConfirmationRepository(
             requestDao = database.collectionRequestDao(),
             receiptDao = database.collectionReceiptDao(),
             inTransaction = { block -> database.withTransaction { block() } },
             requestSync = { syncScheduler.enqueueSync() },
-            uploader = { dto, markCollected ->
-                remoteRequestDataSource.pushReceipt(dto).mapCatching {
-                    if (markCollected) remoteRequestDataSource.markCollected(dto.requestId, dto.collectorId).getOrThrow()
-                }
+            remote = object : ReceiptRemote {
+                override suspend fun upload(receipt: CollectionReceiptDto) = remote.pushReceipt(receipt)
+                override suspend fun fetchReceipts(requestId: String) = remote.fetchReceipts(requestId)
+                override suspend fun markCollected(requestId: String, collectorId: String) =
+                    remote.markCollected(requestId, collectorId)
             },
         )
     }
@@ -137,13 +141,16 @@ class EcoConnectApp : Application(), SyncBackendProvider {
             override suspend fun oldestUnuploadedReceipt() = requestRepository.oldestUnuploadedReceipt()
             override suspend fun uploadReceipt(receipt: CollectionReceiptEntity, uploadedBy: String) =
                 requestRepository.uploadReceipt(receipt, uploadedBy)
-            // Collectors refresh their work lists; residents refresh their own requests.
-            override suspend fun refresh(userId: String): Result<Int> =
-                if (authRepository.currentRole() == UserRole.COLLECTOR) {
+            // Finish online confirmations the other side has completed since, then refresh:
+            // collectors their work lists, residents their own requests.
+            override suspend fun refresh(userId: String): Result<Int> {
+                confirmationRepository.checkAllWaiting(userId)
+                return if (authRepository.currentRole() == UserRole.COLLECTOR) {
                     collectorRepository.refresh(userId)
                 } else {
                     requestRepository.refreshFromServer(userId)
                 }
+            }
             override fun onSyncCompleted(timeMillis: Long) = syncStatusStore.setLastSyncedAt(timeMillis)
         }
     }

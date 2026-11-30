@@ -108,6 +108,13 @@ class RemoteRequestDataSource(private val client: SupabaseClient) : CollectorRem
         }
     }
 
+    /** Every receipt of [requestId] (RLS: only its resident and collector can read them). */
+    suspend fun fetchReceipts(requestId: String): Result<List<CollectionReceiptDto>> = safeCall("fetchReceipts $requestId") {
+        client.from(RECEIPTS).select(Columns.list("receipt_id", "request_id", "user_id", "collector_id", "confirmed_at", "uploaded_by")) {
+            filter { eq("request_id", requestId) }
+        }.decodeList<CollectionReceiptDto>()
+    }
+
     /**
      * Collector's receipt reached the server → mark the request COLLECTED. Only matches a
      * request assigned to [collectorId] (RLS enforces the same). Idempotent.

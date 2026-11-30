@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.res.painterResource
+import ph.edu.batstateu.ecoconnect.R
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
@@ -66,7 +69,7 @@ internal fun AuthHeader(title: String, subtitle: String) {
                     .background(EcoGreen700, MaterialTheme.shapes.small),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.Eco, contentDescription = null, tint = Color.White)
+                Image(painterResource(R.drawable.ic_ecoconnect_logo), contentDescription = "EcoConnect logo", modifier = Modifier.fillMaxSize(0.8f))
             }
             Text(
                 title,

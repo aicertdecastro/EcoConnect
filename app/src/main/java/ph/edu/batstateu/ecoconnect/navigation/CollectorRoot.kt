@@ -1,6 +1,7 @@
 package ph.edu.batstateu.ecoconnect.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
@@ -34,7 +35,18 @@ fun CollectorRoot(user: AuthState.SignedIn, onSignOut: () -> Unit, modifier: Mod
     val navController = rememberNavController()
     // One ViewModel for the whole graph so home and details share state and messages.
     val viewModel: CollectorViewModel = viewModel(factory = CollectorViewModel.Factory)
-    NavHost(navController, startDestination = CollectorDestinations.HOME, modifier = modifier) {
+    val transitions = remember { NavTransitions() }
+    NavHost(
+        navController,
+        startDestination = CollectorDestinations.HOME,
+        modifier = modifier,
+        enterTransition = transitions.enter,
+        exitTransition = transitions.exit,
+        popEnterTransition = transitions.popEnter,
+        popExitTransition = transitions.popExit,
+        predictivePopEnterTransition = transitions.predictivePopEnter,
+        predictivePopExitTransition = transitions.predictivePopExit,
+    ) {
         composable(CollectorDestinations.HOME) {
             CollectorHomeRoute(
                 user = user,

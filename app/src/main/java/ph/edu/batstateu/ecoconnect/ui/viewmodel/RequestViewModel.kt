@@ -39,16 +39,40 @@ class RequestViewModel(
     private val authRepository: AuthRepository,
     private val syncScheduler: SyncScheduler,
     syncStatusStore: SyncStatusStore,
+    isOnline: () -> Boolean = { true },
+    /** Finishes online confirmations the other side has completed since. */
+    private val checkWaiting: suspend (userId: String) -> Unit = {},
 ) : ViewModel() {
+
+    /** Swipe down: upload anything pending, finish waiting confirmations, download updates. */
+    private val refresher = PullRefresher(
+        scope = viewModelScope,
+        isOnline = isOnline,
+        describeError = AuthRepository::friendlyMessage,
+    ) {
+        val id = authRepository.currentUserId() ?: return@PullRefresher Result.success(0)
+        // Only start a background upload when something is actually waiting; otherwise the
+        // download below is all that's needed (avoids duplicate work and a blinking "Syncing…").
+        if (pendingCount.value > 0) syncScheduler.enqueueSync()
+        checkWaiting(id)
+        repository.refreshFromServer(id)
+    }
+    val isRefreshing: StateFlow<Boolean> = refresher.isRefreshing
+
+    /** One-shot snackbar messages (offline, refresh errors). */
+    val messages: Flow<String> = refresher.messages
+
+    fun refresh(showErrors: Boolean = true) = refresher.refresh(showErrors)
 
     /** Signed-in user's id; null while signed out. */
     private val userId: Flow<String?> = authRepository.authState
         .map { (it as? AuthState.SignedIn)?.userId }
         .distinctUntilChanged()
 
-    val requests: StateFlow<List<CollectionRequestEntity>> = userId
+    /** Null until the first answer from the database, so screens don't flash "No requests yet". */
+    val requests: StateFlow<List<CollectionRequestEntity>?> = userId
         .flatMapLatest { id -> if (id == null) flowOf(emptyList()) else repository.observeRequests(id) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val pendingCount: StateFlow<Int> = userId
         .flatMapLatest { id -> if (id == null) flowOf(0) else repository.observePendingCount(id) }
@@ -61,6 +85,7 @@ class RequestViewModel(
 
     /** True while WorkManager is running a sync. */
     val isSyncing: StateFlow<Boolean> = syncScheduler.observeSyncing()
+        .steadyBusy()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     /** When the last fully successful sync finished; null if never. */
@@ -131,6 +156,8 @@ class RequestViewModel(
                     authRepository = app.authRepository,
                     syncScheduler = app.syncScheduler,
                     syncStatusStore = app.syncStatusStore,
+                    isOnline = app.networkMonitor::isOnline,
+                    checkWaiting = { app.confirmationRepository.checkAllWaiting(it) },
                 )
             }
         }

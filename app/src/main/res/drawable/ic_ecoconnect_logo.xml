@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- EcoConnect logo mark (white), for use on the green brand background inside the app. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="56dp"
+    android:height="56dp"
+    android:viewportWidth="58"
+    android:viewportHeight="58">
+    <group android:translateX="1" android:translateY="1">
+        <!-- connecting arc + arrow -->
+        <path
+            android:pathData="M4,38 A26,26 0 0,0 52,38"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="4.5"
+            android:strokeLineCap="round" />
+        <path android:fillColor="#FFFFFF" android:pathData="M46.5,37.5 L53.5,29.5 L56,40.5 Z" />
+        <!-- leaf -->
+        <path android:fillColor="#FFFFFF" android:pathData="M13,44 C10,25 22,8 47,4 C50,28 38,44 17,47 Z" />
+        <path
+            android:pathData="M15,46 L41,13"
+            android:strokeColor="#3F7A36"
+            android:strokeWidth="2.6"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M24,35 L33,34 M29,28 L37,25.5"
+            android:strokeColor="#3F7A36"
+            android:strokeWidth="2"
+            android:strokeLineCap="round" />
+    </group>
+</vector>

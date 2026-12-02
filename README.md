@@ -70,7 +70,9 @@ EcoConnect addresses each of these:
 
 ## Architecture
 
-![EcoConnect system architecture](docs/images/architecture.png)
+<p align="center">
+  <img src="docs/images/architecture.png" alt="EcoConnect system architecture">
+</p>
 
 *Solid lines need internet; the dashed line works offline. Arrows show the direction of data flow.*
 
@@ -240,9 +242,16 @@ Under **"What would you like to do?"** there are five shortcuts: **Waste Guide**
 
 #### 2. Identify an item with Scan Waste *(needs internet)*
 
-| Recyclable result | Residual result |
-|---|---|
-| <img src="docs/screenshots/ai-scanner-recyclable.png" width="240" alt="Scanner: plastic bottle, recyclable"> | <img src="docs/screenshots/ai-scanner-residual.png" width="240" alt="Scanner: snack wrapper, residual"> |
+<table align="center">
+  <tr>
+    <th>Recyclable result</th>
+    <th>Residual result</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/ai-scanner-recyclable.png" width="240" alt="Scanner: plastic bottle, recyclable"></td>
+    <td align="center"><img src="docs/screenshots/ai-scanner-residual.png" width="240" alt="Scanner: snack wrapper, residual"></td>
+  </tr>
+</table>
 
 1. Tap **Scan Waste** and frame the item inside the green corners.
 2. Take the photo. The result card shows:
@@ -280,9 +289,16 @@ Under **"What would you like to do?"** there are five shortcuts: **Waste Guide**
 
 #### 4. Track your requests
 
-| Waiting for the collector | Collected |
-|---|---|
-| <img src="docs/screenshots/resident-waiting-for-collector.png" width="240" alt="You confirmed, waiting for collector"> | <img src="docs/screenshots/resident-request-collected.png" width="240" alt="Request collected"> |
+<table align="center">
+  <tr>
+    <th>Waiting for the collector</th>
+    <th>Collected</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/resident-waiting-for-collector.png" width="240" alt="You confirmed, waiting for collector"></td>
+    <td align="center"><img src="docs/screenshots/resident-request-collected.png" width="240" alt="Request collected"></td>
+  </tr>
+</table>
 
 Open **My Requests** and tap a request to see its **Request details**:
 - a status chip (**Accepted**, **Collected**, …) and which collector accepted it (*"Accepted by Francis Santiago"*)
@@ -298,9 +314,16 @@ When the collector arrives, tap **Confirm Pickup**. See [Confirming a Pickup](#c
 
 ### Collector Dashboard
 
-| New requests | My pickups |
-|---|---|
-| <img src="docs/screenshots/collector-dashboard-new.png" width="260" alt="Collector dashboard, New tab"> | <img src="docs/screenshots/collector-my-pickups.png" width="260" alt="Collector dashboard, My pickups tab"> |
+<table align="center">
+  <tr>
+    <th>New requests</th>
+    <th>My pickups</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/collector-dashboard-new.png" width="260" alt="Collector dashboard, New tab"></td>
+    <td align="center"><img src="docs/screenshots/collector-my-pickups.png" width="260" alt="Collector dashboard, My pickups tab"></td>
+  </tr>
+</table>
 
 The collector home screen shows your name and the **Collector** role, a sign-out button, and two counters: **New requests** and **Today's pickups**. *Last updated* shows when the list last synced with the server.
 
@@ -332,9 +355,16 @@ Before heading to an area with poor signal, open the app while connected so **My
 
 #### 3. Confirm the pickup
 
-| Before confirming | After both confirmed |
-|---|---|
-| <img src="docs/screenshots/collector-request-confirm.png" width="240" alt="Collector request with Confirm pickup button"> | <img src="docs/screenshots/collector-request-collected.png" width="240" alt="Collector request collected"> |
+<table align="center">
+  <tr>
+    <th>Before confirming</th>
+    <th>After both confirmed</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/collector-request-confirm.png" width="240" alt="Collector request with Confirm pickup button"></td>
+    <td align="center"><img src="docs/screenshots/collector-request-collected.png" width="240" alt="Collector request collected"></td>
+  </tr>
+</table>
 
 Open the request from **My pickups** and tap **Confirm pickup** at the resident's location. See below.
 
@@ -374,9 +404,16 @@ sequenceDiagram
 
 **Offline over Bluetooth (either phone has no internet)**
 
-| Resident's phone | Collector's phone |
-|---|---|
-| <img src="docs/screenshots/bluetooth-confirmed-resident.png" width="240" alt="Bluetooth confirmation on resident phone"> | <img src="docs/screenshots/bluetooth-confirmed-collector.png" width="240" alt="Bluetooth confirmation on collector phone"> |
+<table align="center">
+  <tr>
+    <th>Resident's phone</th>
+    <th>Collector's phone</th>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/bluetooth-confirmed-resident.png" width="240" alt="Bluetooth confirmation on resident phone"></td>
+    <td align="center"><img src="docs/screenshots/bluetooth-confirmed-collector.png" width="240" alt="Bluetooth confirmation on collector phone"></td>
+  </tr>
+</table>
 
 *Both phones were in airplane mode with Bluetooth on. They show the same reference code `EC-523D62`, and the confirmation finished in 0.3 s.*
 
